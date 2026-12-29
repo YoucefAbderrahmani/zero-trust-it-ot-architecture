@@ -1,0 +1,35 @@
+# Phase 2 Isolated Synthetic Lab Topology (Blueprint)
+# Runs strictly on synthetic data / local virtual PLC (never attach to production OT networks).
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: zta-redis-streams
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+
+  opa:
+    image: openpolicyagent/opa:0.68.0-static
+    container_name: zta-opa-pdp
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies/abac_zta.rego"
+    volumes:
+      - ./policies:/policies:ro
+    ports:
+      - "127.0.0.1:8181:8181"
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: zta-keycloak-idp
+    command: ["start-dev"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: change_me_local_lab_only
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
